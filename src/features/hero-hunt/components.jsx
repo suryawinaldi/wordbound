@@ -62,16 +62,20 @@ export function Shell() {
   useEffect(() => {
     if (muted) silenceGameSound();
     function interact(event) {
-      interacted.current = true;
+      if (!interacted.current) {
+        interacted.current = true;
+        ambience();
+      }
       if (event.target.closest?.("button:not(:disabled), a, summary") && !event.target.closest('[aria-label="Matikan suara"]'))
         gameSound("tap");
     }
     function ambience() {
-      if (interacted.current && ["/", "/play"].includes(pathname)) gameSound("lobby");
+      if (interacted.current && ["/", "/play", "/play/audio"].includes(pathname)) gameSound("lobby");
     }
     function visibility() { if (document.hidden) silenceGameSound(); }
     document.addEventListener("click", interact, true);
     document.addEventListener("visibilitychange", visibility);
+    ambience();
     const timer = setInterval(ambience, 6500);
     return () => {
       document.removeEventListener("click", interact, true);

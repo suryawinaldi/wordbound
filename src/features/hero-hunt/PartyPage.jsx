@@ -107,6 +107,7 @@ export default function PartyPage() {
     setBusy(true); setError(""); generation.current++;
     try {
       const snapshot = await request(sessionToken(), { action, mode, value, code: code || entry, name, turn: room?.turn });
+      if (action === "start") gameSound("clash");
       if (action === "vote") gameSound("ballot");
       if (action === "rematch") gameSound("rematch");
       if (action === "guess") playTone(snapshot.players.find(p => p.id === snapshot.me)?.status === "benar");
@@ -190,7 +191,7 @@ export default function PartyPage() {
         </>}
         {room.phase !== "selesai" && <small>{room.privateCards !== false ? "Satu ruangan · tahan kartu teman hingga 4 detik" : "Jarak jauh · kartu teman terbuka"}</small>}
         {play && <div className="party-actions">{["👏","🔥","😂","💪"].map(x => <button key={x} disabled={busy} className="quiet" onClick={() => send("react", x)}>{x}</button>)}</div>}
-        <div className="party-cards">{ranked.map((p,i) => <article key={p.id} className={play && p.id === room.active ? "current" : ""}>
+        <div key={room.game} className="party-cards" data-phase={room.phase}>{ranked.map((p,i) => <article key={p.id} className={play && p.id === room.active ? "current" : ""}>
           {room.phase !== "lobi" && (sealed && p.id !== room.me ? card(p) : p.image && !sealed ? <img loading="lazy" src={p.image} alt={"Kartu milik " + p.name} /> : <div className="party-back" aria-label="Kartumu tertutup">?</div>)}
           {!sealed && p.reference && <details><summary>Potret pembanding</summary><img src={p.reference} alt="Hero yang sama pada gambar lain" /></details>}
           <strong>{room.phase === "selesai" && "#" + (i+1) + " "}{p.name}{p.id === room.me && " (kamu)"}</strong>
@@ -211,7 +212,9 @@ export default function PartyPage() {
         <progress aria-label="Waktu tersisa" value={Math.max(0,room.deadline - time)}
           max={1000 * (room.phase === "tanya" ? (room.pace === "fast" ? 30 : 90) : room.pace === "fast" ? 15 : room.phase === "voting" ? 30 : 45)}/>
         {!sealed && !mine && active.image && <img className="active-player-card" src={active.image} alt={"Kartu " + active.name} />}
-        <h2>{mine ? "Giliranmu" : "Giliran " + active.name} · {Math.max(0, Math.ceil((room.deadline - time) / 1000))} dtk</h2>
+        <h2>{mine ? "Giliranmu" : "Giliran " + active.name} · <span
+          className={room.deadline - time <= 5000 ? "countdown" : ""}
+          key={Math.ceil((room.deadline - time) / 1000)}>{Math.max(0, Math.ceil((room.deadline - time) / 1000))} dtk</span></h2>
         {mine && room.phase === "tanya" && <form onSubmit={e => { e.preventDefault(); send("ask", question); }}>
           <label>Pertanyaan ya/tidak<input maxLength="180" placeholder="Apakah hero gue seorang Mage?" value={question} onChange={e => setQuestion(e.target.value)} /></label>
           <button disabled={busy || !question.trim()}>Tanya teman</button>

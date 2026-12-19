@@ -92,7 +92,7 @@ function StartButton({ className = "", label = "Mulai main", daily = false }) {
     <button
       className={`button primary ${className}`}
       onClick={() => {
-        if (!active) start(daily);
+        if (!active) { start(daily); gameSound("slash"); }
         navigate("/play/solo");
       }}
     >
@@ -278,7 +278,7 @@ export function PlaySetupPage() {
         </div>
       </div>
       <p className="preview-note">
-        Edisi preview: {HEROES.length} hero. Petunjuk masih dalam peninjauan.{" "}
+        {HEROES.length} hero tersedia. Petunjuk masih dalam peninjauan.{" "}
         <Link className="inline-link" to="/heroes">
           Lihat daftar hero
         </Link>
@@ -310,6 +310,7 @@ export function GamePage() {
     if (!useHuntStore.getState().session) start();
   }, [start]);
   useEffect(() => {
+    if (session?.phase === "completed" && session.hp && summarize(session).correct === 5) gameSound("victory");
     if (session?.phase === "completed") navigate(`/results/${session.id}`, { replace: true });
   }, [session?.phase, session?.id, navigate]);
   useEffect(() => {
@@ -345,7 +346,7 @@ export function GamePage() {
     const next = useHuntStore.getState().session;
     if (next.feedback === "correct") {
       gameSound(next.rounds.at(-2)?.outcome === "correct" ? "combo" : "correct");
-    } else gameSound(next.hp === 0 ? "defeat" : "wrong");
+    } else gameSound(next.hp === 0 ? "defeat" : "life");
     setGuess("");
   };
   return (
@@ -355,9 +356,9 @@ export function GamePage() {
           <ArrowLeft size={18} /> Keluar
         </button>
         <span>
-          SOLO CLASSIC <i /> {config.label.toUpperCase()}
+          {session.daily ? "HARIAN" : "SOLO CLASSIC"} <i /> {config.label.toUpperCase()}
         </span>
-        <span className="game-preview">PREVIEW</span>
+        <span className="game-preview">{session.round + 1} / {session.heroIds.length}</span>
       </div>
       <div className="game-hud">
         <div>
@@ -525,7 +526,7 @@ export function GamePage() {
               <button
                 className="hint-button"
                 disabled={session.phase !== "guessing" || session.clueIndex === 4}
-                onClick={() => send("hint")}
+                onClick={() => { send("hint"); gameSound("hint"); }}
               >
                 <Lightbulb size={17} />
                 <span>
@@ -581,6 +582,26 @@ function SearchIcon() {
   return <Crosshair size={19} aria-hidden="true" />;
 }
 
+function ScoreCounter({ score }) {
+  const [points, setPoints] = useState(score);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !score) {
+      setPoints(score);
+      return;
+    }
+    const start = performance.now();
+    let frame;
+    function render(time) {
+      const t = Math.min(1, Math.max(0, time - start) / 650);
+      setPoints(Math.round(score * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(render);
+    }
+    render(start);
+    return () => cancelAnimationFrame(frame);
+  }, [score]);
+  return <strong aria-label={score + " poin"}>{points}<small> poin</small></strong>;
+}
+
 export function ResultsPage() {
   const { sessionId } = useParams();
   const session = useHuntStore((s) => s.session);
@@ -617,7 +638,9 @@ export function ResultsPage() {
         <ArrowLeft size={17} /> Beranda
       </Link>
       <div className="result-heading">
-        <div className="trophy-emblem">
+        <div className={"trophy-emblem " + (!result.hp ? "lost" : summary.correct === summary.total ? "won" : "")}>
+          {summary.correct === summary.total && Array.from({length:12}, (_,i) =>
+            <i aria-hidden="true" key={i} style={{"--angle": (30*i)+"deg"}}/>)}
           <Trophy size={36} strokeWidth={1.4} />
         </div>
         <p className="eyebrow">SOLO CLASSIC · {config.label.toUpperCase()}</p>
@@ -645,10 +668,7 @@ export function ResultsPage() {
       <section className="result-score-card">
         <div>
           <span className="eyebrow">TOTAL SKOR</span>
-          <strong>
-            {summary.score}
-            <small> poin</small>
-          </strong>
+          <ScoreCounter score={summary.score} />
           {newBest ? (
             <span className="record-tag">
               <Sparkles size={14} /> Rekor baru · {config.label}
@@ -734,7 +754,7 @@ export function ResultsPage() {
         })}
       </section>
       <p className="preview-note">
-        Tersimpan di browser ini · Skor preview, belum tersinkron lintas perangkat.
+        Tersimpan di browser ini · Skor belum tersinkron lintas perangkat.
       </p>
     </div>
   );

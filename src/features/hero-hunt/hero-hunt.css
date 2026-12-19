@@ -2722,7 +2722,7 @@ main:focus {
   @keyframes hunt-enter { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
   @keyframes hunt-float { 50% { transform:translateY(-7px) rotate(2deg) } }
   @keyframes hunt-signal { to { transform:scaleY(1.9) } }
-  #main > *, .party-turn, .reveal-content, .active-clue { animation:hunt-enter .32s ease-out both; }
+
   .home-hero .mystery-art svg { animation:hunt-float 5s ease-in-out infinite; }
   .audio-bars.playing i { animation:hunt-signal .48s ease-in-out infinite alternate; animation-delay:calc(var(--beat) * -.17s); }
   .hunt-app :is(button, .button, .mode-card, nav a):active { scale:.97; }
@@ -2740,8 +2740,8 @@ main:focus {
   #main { animation:hunt-page .38s cubic-bezier(.2,.7,.2,1); }
   .reveal-content, .confirm-dialog { animation:hunt-reveal .48s cubic-bezier(.16,1,.3,1); transform-origin:center bottom; }
   .party-turn, .active-clue { animation:hunt-page .35s ease-out; }
-  .brand-mark, .home-hero .mystery-art { animation:hunt-glow 4s ease-in-out infinite; }
-  .mode-card { animation:none; transition:transform .24s ease, border-color .24s, box-shadow .24s; }
+  .brand-mark { animation:hunt-glow 4s ease-in-out infinite; }
+  .mode-card { transition:transform .24s ease, border-color .24s, box-shadow .24s; }
   .hunt-app .button, .hunt-app button, .hunt-app nav a { transition:scale .15s, background-color .2s, box-shadow .2s; }
   .hunt-app :is(button,.button):active { scale:.94; }
   .hunt-app nav a.active { animation:hunt-page .28s ease-out; }
@@ -2794,4 +2794,40 @@ main:focus {
   .guess-feedback.wrong { animation:miss .24s ease-out; }
   .hud-score strong,.hp-icons { animation:emerge .25s ease-out; }
   @keyframes miss { 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
+}
+
+.audio-bars { justify-content:center; gap:clamp(2px,1vw,6px); max-width:100%; }
+.audio-bars i { flex:0 1 6px; background:linear-gradient(#ffde90,#82c2eb); }
+.countdown { display:inline-block; color:#ffb379; font-variant-numeric:tabular-nums; }
+.trophy-emblem { position:relative; }
+.trophy-emblem.lost { color:#aec4d9; filter:saturate(.35); }
+@media (prefers-reduced-motion:no-preference) {
+  .trophy-emblem.won i { position:absolute; left:50%; top:50%; width:3px; height:10px; background:#ffdf88;
+    pointer-events:none; opacity:0; animation:sparks .78s .15s ease-out; }
+  @keyframes sparks {
+    from { opacity:1; transform:rotate(var(--angle)) translateY(-35px); }
+    to { opacity:0; transform:rotate(var(--angle)) translateY(-92px) scale(.3); }
+  }
+  .countdown { animation:tick .3s ease-out; }
+  @keyframes tick { from {transform:scale(1.13); color:white} }
+  .trophy-emblem.lost { animation:settle .5s ease-out; }
+  @keyframes settle { from { transform:translateY(-12px) rotate(-9deg); opacity:.5; } }
+  .game-mystery .mystery-art { transition:transform .38s ease,opacity .38s; }
+  .is-revealed .game-mystery .mystery-art { transform:perspective(700px) rotateY(15deg) scale(.93); opacity:.78; }
+  .round-progress span { transition:background-color .25s, box-shadow .25s; }
+  .round-progress .current { box-shadow:0 0 10px #ffc55770; }
+  .party-cards[data-phase="selesai"] article { animation:unseal .48s ease-out; }
+  @keyframes unseal { from { opacity:0; transform:perspective(700px) rotateY(-70deg); } }
+  .party-cards[data-phase="lobi"] article { animation:emerge .28s ease-out; }
+  .party-turn output { animation:emerge .24s ease-out; }
+  .party-turn .question { animation:hunt-enter .3s ease-out; }
+  .audio-bars i { transition:transform 65ms linear; }
+}
+@media (max-width: 640px), (max-height: 600px) {
+  .audio-page .page-intro { margin:1rem 0; padding:0; }
+  .audio-page .page-intro h1 { font-size:clamp(19px,5.6vw,26px); margin:6px 0; letter-spacing:-.5px; }
+  .audio-page .page-intro > p:last-child { margin:0; font-size:13px; }
+  .audio-page .audio-round { gap:.6rem; margin-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+  .audio-page .audio-round button { justify-self:stretch; }
+  .audio-page .audio-bars { height:clamp(38px,7dvh,60px); }
 }

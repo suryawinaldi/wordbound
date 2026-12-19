@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Headphones, RotateCcw } from "lucide-react";
 import { PageIntro } from "./components.jsx";
 import { normalizeAnswer } from "./engine.js";
-import { playTone, useHuntStore } from "./store.js";
+import { duckMusic, gameSound, playTone, useHuntStore } from "./store.js";
 
 import { AUDIO_REVIEWS, playableAudioHeroes } from "./audio-catalog.js";
 import selectionClips from "./selection-clips.json";
@@ -27,7 +27,11 @@ export default function AudioPage() {
   const [saved] = useState(() => {
     try {
       const data = JSON.parse(sessionStorage.getItem("hunt.audio.session"));
-      if (data && Array.isArray(data.deck) && data.deck.length === 5 && data.deck.every(c => selectionClips.some(x => x.name === c.name && x.src === c.src)) && Number.isInteger(data.index) && data.index >= 0 && data.index <= 5 && Number.isInteger(data.score) && data.score >= 0 && data.score <= 5 && (data.attempts === undefined || Number.isInteger(data.attempts) && data.attempts >= 0 && data.attempts <= 3) && (data.result === undefined || data.result === null || typeof data.result === "boolean")) return data;
+      if (Array.isArray(data?.deck)) {
+        data.deck = data.deck.map(c => selectionClips.find(x => x.name === c.name &&
+          (x.src === c.src || (x.originalSrc && x.originalSrc === c.src))));
+      }
+      if (data && Array.isArray(data.deck) && data.deck.length === 5 && data.deck.every(Boolean) && Number.isInteger(data.index) && data.index >= 0 && data.index <= 5 && Number.isInteger(data.score) && data.score >= 0 && data.score <= 5 && (data.attempts === undefined || Number.isInteger(data.attempts) && data.attempts >= 0 && data.attempts <= 3) && (data.result === undefined || data.result === null || typeof data.result === "boolean")) return data;
     } catch {}
     return null;
   });
@@ -45,6 +49,10 @@ export default function AudioPage() {
     try { sessionStorage.setItem("hunt.audio.session", JSON.stringify({ id: sessionId, deck, index, score, attempts, result })); } catch {}
   }, [sessionId, deck, index, score, attempts, result]);
   const audio = useRef(null);
+  useEffect(() => {
+    duckMusic(playing);
+    return () => duckMusic(false);
+  }, [playing]);
   const meter = useAudioMeter(audio, playing);
   const volume = useHuntStore(s => s.settings.master * s.settings.voice / 10000);
   useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume, index]);
@@ -62,6 +70,7 @@ export default function AudioPage() {
   }, [index]);
   function advance() {
     audio.current?.pause();
+    if (index + 1 === deck.length) gameSound(score >= 3 ? "victory" : "defeat");
     setAttempts(0); setIndex(index + 1); setAnswer(""); setResult(null);
     setHeard(false); setFailed(false); setPlaying(false);
   }
@@ -97,9 +106,9 @@ export default function AudioPage() {
         <button onClick={() => { setSessionId(crypto.randomUUID()); setDeck(rounds()); setIndex(0); setScore(0); setResult(null); setAnswer(""); setHeard(false); setFailed(false); setAttempts(0); }}>Main lagi</button>
       </> : <>
         <p>Ronde {index + 1} / {deck.length} · {clip.kind === "voice" ? "Dialog hero" : clip.kind === "showcase" ? "Suara showcase" : "Suara draft pick"}</p>
-        <div ref={meter} aria-hidden="true" className="audio-bars">{[0,1,2,3,4,5,6,7,8].map(n => <i key={n} style={{'--beat': n}} />)}</div>
+        <div ref={meter} aria-hidden="true" className="audio-bars">{Array.from({length: 28}, (_, n) => <i key={n} style={{'--beat': n}} />)}</div>
         <audio key={index} ref={audio} preload="none" src={clip.src}
-          onPlaying={() => { setHeard(true); setPlaying(true); setFailed(false); }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setFailed(true)} />
+          onPlaying={() => { setHeard(true); setPlaying(true); setFailed(false); }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { setFailed(true); setPlaying(false); }} />
         {result === null ? <>
           <button onClick={listen}>{heard ? <RotateCcw size={17}/> : <Headphones size={17}/>} {muted ? 'Aktifkan dan putar suara' : heard ? 'Putar ulang' : 'Putar suara'}</button>
           <details><summary>Bantuan role</summary>{ROSTER.find(item => item.name === hero)?.role || "Role belum tersedia"}</details>

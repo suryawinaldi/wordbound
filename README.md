@@ -143,3 +143,11 @@ python tests/audio_daily_e2e.py
 ```
 
 The daily deck uses the UTC date, Normal difficulty and mixed clues. Completion dates are deduplicated for streaks. The statistics page displays the latest 30 sessions while deriving records from the full local history.
+
+### Production and media checks
+
+A production Vercel build with `VERCEL=1` and `VERCEL_ENV=production` checks Redis through the same REST storage adapter as multiplayer. It writes a randomly named probe with a 60-second TTL, reads it, tests rejection of a stale update and checks a valid update. It fails the build on error. Local release builds skip remote Redis. This checks the build environment only.
+
+Run `node --use-env-proxy scripts/smoke-site.js` to check the public origin, guest routes, JavaScript and two independent room sessions. This creates a short-lived QA game and leaves both seats. Pass `http://localhost:5173` as the argument for local checks.
+
+Run `python tests/media_e2e.py` against Vite for a browser decode check. Run `python scripts/audit-media.py > /tmp/hero-audio.json` with FFmpeg and compare with `docs/audio-integrity.json`. Review any changed assets before updating the manifest. Run `node scripts/audit-hero-audio.js --write` to refresh the audit report.

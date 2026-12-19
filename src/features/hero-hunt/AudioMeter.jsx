@@ -12,18 +12,23 @@ export function useAudioMeter(audio, playing) {
         graph.current?.context.close().catch(() => {});
         const context = new (window.AudioContext || window.webkitAudioContext)();
         const analyser = context.createAnalyser();
-        analyser.fftSize = 64;
+        analyser.fftSize = 1024;
         context.createMediaElementSource(element).connect(analyser);
         analyser.connect(context.destination);
         graph.current = { context, analyser, element };
       }
       const { context, analyser } = graph.current;
       context.resume().catch(() => {});
-      const values = new Uint8Array(analyser.frequencyBinCount);
+      const values = new Uint8Array(analyser.fftSize);
       function draw() {
-        analyser.getByteFrequencyData(values);
+        if (!bars.current) return;
+        analyser.getByteTimeDomainData(values);
+        const width = Math.floor(values.length / bars.current.childElementCount);
         [...bars.current.children].forEach((bar, i) => {
-          bar.style.transform = "scaleY(" + (0.18 + values[i * 3] / 160) + ")";
+          let peak = 0;
+          for (let j = i * width; j < (i + 1) * width; j++)
+            peak = Math.max(peak, Math.abs(values[j] - 128));
+          bar.style.transform = "scaleY(" + Math.min(2, .1 + peak / 40) + ")";
         });
         frame = requestAnimationFrame(draw);
       }

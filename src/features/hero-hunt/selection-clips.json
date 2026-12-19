@@ -17,7 +17,9 @@
   },
   {
     "name": "Alpha",
-    "src": "/audio/selection/c5146d13233d675fcf40.mp3"
+    "src": "/audio/selection/579e5e8d65f337b1191f.mp3",
+    "originalSrc": "/audio/selection/c5146d13233d675fcf40.mp3",
+    "trimStartSeconds": 1.34
   },
   {
     "name": "Alucard",
@@ -574,7 +576,9 @@
   },
   {
     "name": "Yin",
-    "src": "/audio/selection/3a24d39d6938ceb2a3bc.mp3"
+    "src": "/audio/selection/055b96642dbfdaec0cbf.mp3",
+    "originalSrc": "/audio/selection/3a24d39d6938ceb2a3bc.mp3",
+    "trimStartSeconds": 1.15
   },
   {
     "name": "Yu Zhong",

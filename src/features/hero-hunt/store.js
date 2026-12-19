@@ -162,6 +162,22 @@ export const useHuntStore = create((set, get) => ({
 
 let soundContext;
 const ambientNotes = new Set();
+let musicBus, effectBus, ducked = false, lastTap = -Infinity;
+function balance() {
+  if (!soundContext) return;
+  const {master, muted, music, effects, musicLevel, sfx} = useHuntStore.getState().settings;
+  const level = muted ? 0 : master / 10000;
+  const now = soundContext.currentTime;
+  musicBus.gain.setTargetAtTime(music ? level * musicLevel * (ducked ? .12 : 1) : 0, now, .055);
+  effectBus.gain.setTargetAtTime(effects ? level * sfx : 0, now, .012);
+}
+useHuntStore.subscribe((state, before) => {
+  if (state.settings !== before.settings) balance();
+});
+export function duckMusic(active) {
+  ducked = active;
+  balance();
+}
 export function stopAmbience() {
   for (const note of ambientNotes) note.stop();
   ambientNotes.clear();
@@ -169,7 +185,12 @@ export function stopAmbience() {
 export function gameSound(kind) {
   if (useHuntStore.getState().settings.muted || document.hidden) return;
   if (kind === "lobby" ? !useHuntStore.getState().settings.music : !useHuntStore.getState().settings.effects) return;
+  if (kind === "tap") {
+    if (performance.now() - lastTap < 80) return;
+    lastTap = performance.now();
+  }
   const notes = {
+    hint: [659,988], clash: [440,1324,2210], slash: [196,392], life: [294,220,110],
     tap: [1568, 2352], correct: [523, 784, 1046, 1568], wrong: [147, 110],
     lobby: Math.random() < .5 ? [196, 294, 392, 349, 247] : [165, 247, 330, 392, 294],
     combo: [523,784,1046,1318,1568], card: [392,784], turn: [440,660,880], defeat: [330,294,196,147],
@@ -178,16 +199,25 @@ export function gameSound(kind) {
   };
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    soundContext ??= new Audio();
+    if (!soundContext) {
+      soundContext = new Audio();
+      const limiter = soundContext.createDynamicsCompressor();
+      limiter.threshold.value = -15;
+      limiter.ratio.value = 6;
+      limiter.connect(soundContext.destination);
+      musicBus = soundContext.createGain();
+      effectBus = soundContext.createGain();
+      musicBus.gain.value = effectBus.gain.value = 0;
+      musicBus.connect(limiter);
+      effectBus.connect(limiter);
+      balance();
+    }
     const ctx = soundContext;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const ambient = kind === "lobby";
-    const settings = useHuntStore.getState().settings;
-    const mix = ctx.createGain();
-    mix.gain.value = settings.master * (ambient ? settings.musicLevel : settings.sfx) / 10000;
-    mix.connect(ctx.destination);
-    if (!ambient) {
-      const length = kind === "tap" ? .16 : .28;
+    const mix = ambient ? musicBus : effectBus;
+    if (["card", "slash", "clash", "wrong", "life"].includes(kind)) {
+      const length = kind === "card" ? .12 : .24;
       const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -206,14 +236,32 @@ export function gameSound(kind) {
       blade.start(); blade.stop(ctx.currentTime + length);
     }
     const duration = ambient ? 1.4 : kind === "tap" ? 0.06 : 0.18;
-    notes[kind].forEach((frequency, i) => {
+    const melody = notes[kind];
+    if (!melody) return;
+    if (ambient) {
+      for (const frequency of [melody[0] / 2, melody[1] / 2]) {
+        const pad = ctx.createOscillator();
+        const swell = ctx.createGain();
+        const now = ctx.currentTime;
+        pad.frequency.value = frequency;
+        swell.gain.setValueAtTime(0, now);
+        swell.gain.linearRampToValueAtTime(.023, now + 1.6);
+        swell.gain.linearRampToValueAtTime(0, now + 6.4);
+        pad.connect(swell).connect(mix);
+        ambientNotes.add(pad);
+        pad.onended = () => ambientNotes.delete(pad);
+        pad.start(now);
+        pad.stop(now + 6.4);
+      }
+    }
+    melody.forEach((frequency, i) => {
       const start = ctx.currentTime + i * (ambient ? 1.05 : duration * 0.65);
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = ambient ? "sine" : "triangle";
+      osc.type = ambient || kind === "clash" || kind === "tap" ? "sine" : "triangle";
       osc.frequency.value = frequency;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(ambient ? 0.024 : 0.075, start + (ambient ? 0.25 : 0.008));
+      gain.gain.exponentialRampToValueAtTime(ambient ? 0.024 : kind === "tap" ? .032 : .067, start + (ambient ? 0.25 : 0.008));
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       osc.connect(gain).connect(mix);
       osc.start(start); osc.stop(start + duration);

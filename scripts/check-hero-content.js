@@ -1,8 +1,17 @@
 import { HEROES, ROSTER, PENDING_HEROES } from "../src/features/hero-hunt/content.js";
 import { ML_HEROES } from "../src/data/ml-heroes.js";
-import { validateHeroes, validateRoster } from "../src/features/hero-hunt/engine.js";
+import { validateHeroes, validateRoster, normalizeAnswer } from "../src/features/hero-hunt/engine.js";
 const release = process.argv.includes("--release");
 const errors = [...validateRoster(ROSTER), ...(release ? validateHeroes(HEROES, { release }) : [])];
+const clueOwners = new Map();
+for (const hero of HEROES) {
+  hero.clues.forEach((clue, index) => {
+    const text = normalizeAnswer(clue.text);
+    if (clue.order !== index + 1) errors.push(hero.id + ": inconsistent clue order");
+    if (clueOwners.has(text)) errors.push(hero.id + ": same clue as " + clueOwners.get(text));
+    clueOwners.set(text, hero.id);
+  });
+}
 for (const hero of ML_HEROES) {
   if (!ROSTER.some((item) => item.name === hero.name))
     errors.push(`Missing legacy roster entry: ${hero.name}`);

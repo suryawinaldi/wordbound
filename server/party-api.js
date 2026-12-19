@@ -1,15 +1,15 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { act, create, heartbeat, tick, view } from "./party-game.js";
 
 const ttl = 21600;
 const memory = new Map();
 const limits = new Map();
-function storage(local) {
+function storage(local, lifetime = ttl) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) {
     async function command(args) {
-      const res = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(6000), method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(args) });
       if (!res.ok) throw new Error("Penyimpanan room sedang bermasalah.");
       const data = await res.json();
       if (data.error) throw new Error("Penyimpanan room sedang bermasalah.");
@@ -18,7 +18,7 @@ function storage(local) {
     return {
       get: key => command(["GET", key]),
       allow: key => command(["EVAL", "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n", 1, key]),
-      put: (key, old, value) => command(["EVAL", "local v=redis.call('GET',KEYS[1]); if (v or '')~=ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]); return 1", 1, key, old || "", value, ttl]),
+      put: (key, old, value) => command(["EVAL", "local v=redis.call('GET',KEYS[1]); if (v or '')~=ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]); return 1", 1, key, old || "", value, lifetime]),
     };
   }
   if (!local) throw new Error("Room online belum dikonfigurasi pada server ini.");
@@ -33,6 +33,19 @@ function storage(local) {
     return true;
   } };
 }
+// Build-only probe. Never expose a diagnostics route or touch player rooms.
+export async function verifyRedis() {
+  const db = storage(false, 60);
+  const key = "herohunt:probe:" + randomUUID();
+  if (await db.put(key, null, "one") !== 1 ||
+      await db.get(key) !== "one" ||
+      await db.put(key, "stale", "unexpected") !== 0 ||
+      await db.put(key, "one", "two") !== 1 ||
+      await db.get(key) !== "two") {
+    throw new Error("Redis read/write or conflict check failed.");
+  }
+}
+
 export async function partyApi(req, res, local = false) {
   res.setHeader("Content-Type", "application/json");
   res.setHeader("Cache-Control", "private, no-store");

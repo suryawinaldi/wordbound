@@ -121,3 +121,30 @@ test("lobby permissions, duplicate names and host disconnection", () => {
   act(room,"b",{action:"kick",value:a.id});
   assert.throws(() => view(room,"a"));
 });
+
+test("Redis probe isolates data, expires quickly and checks stale updates", async t => {
+  const { verifyRedis } = await import("../server/party-api.js");
+  const keys = ["KV_REST_API_URL", "KV_REST_API_TOKEN"];
+  const saved = keys.map(k => process.env[k]);
+  t.after(() => keys.forEach((k,i) => {
+    if (saved[i] === undefined) delete process.env[k];
+    else process.env[k] = saved[i];
+  }));
+  process.env.KV_REST_API_URL = "https://redis.invalid";
+  process.env.KV_REST_API_TOKEN = "test";
+  const records = new Map();
+  const request = t.mock.method(globalThis, "fetch", async (_, opts) => {
+    const [op, arg, , key, prev, value, ttl] = JSON.parse(opts.body);
+    if (op === "GET") return Response.json({result:records.get(arg)});
+    assert.equal(op, "EVAL");
+    assert.match(key, /^herohunt:probe:/);
+    assert.equal(ttl,60);
+    if ((records.get(key) ?? "") !== prev) return Response.json({result:0});
+    records.set(key,value);
+    return Response.json({result:1});
+  });
+  await verifyRedis();
+  assert.deepEqual([...records.values()],["two"]);
+  request.mock.mockImplementation(async () => Response.json({result:1}));
+  await assert.rejects(verifyRedis, /Redis/);
+});
