@@ -96,6 +96,8 @@ export const useHuntStore = create((set, get) => ({
   history,
   settings: {
     difficulty: DIFFICULTIES[rawSettings?.difficulty] ? rawSettings.difficulty : "normal",
+    ...Object.fromEntries(["master", "musicLevel", "sfx", "voice"].map(key =>
+      [key, Number.isFinite(rawSettings?.[key]) ? Math.max(0, Math.min(100, rawSettings[key])) : 100])),
     music: rawSettings?.music !== false,
     effects: rawSettings?.effects !== false,
     muted: typeof rawSettings?.muted === "boolean" ? rawSettings.muted : false,
@@ -103,7 +105,7 @@ export const useHuntStore = create((set, get) => ({
     name: typeof rawSettings?.name === "string" ? rawSettings.name.slice(0, 24) : "",
   },
   storageWarning: false,
-  start() {
+  start(daily = false) {
     const difficulty = get().settings.difficulty;
     const records = get().history.flatMap(session => session.rounds);
     const experience = new Map();
@@ -122,10 +124,13 @@ export const useHuntStore = create((set, get) => ({
       });
       pool = ranked.slice(0, Math.max(20, Math.ceil(ranked.length / 2)));
     }
+    const date = new Date().toISOString().slice(0,10);
+    let seed = Number(date.replaceAll("-", ""));
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const session = {
-      ...createSession(pool, difficulty),
+      ...(daily ? { ...createSession(HEROES, "normal", { random }), daily: date } : createSession(pool, difficulty)),
       contentVersion: CONTENT_VERSION,
-      clueProfile: get().settings.clueProfile || "mixed",
+      clueProfile: daily ? "mixed" : get().settings.clueProfile || "mixed",
     };
     const saved = write("sessionStorage", SESSION_KEY, session);
     set({ session, storageWarning: !saved });
@@ -166,7 +171,9 @@ export function gameSound(kind) {
   if (kind === "lobby" ? !useHuntStore.getState().settings.music : !useHuntStore.getState().settings.effects) return;
   const notes = {
     tap: [1568, 2352], correct: [523, 784, 1046, 1568], wrong: [147, 110],
-    lobby: [196, 294, 392, 349],
+    lobby: Math.random() < .5 ? [196, 294, 392, 349, 247] : [165, 247, 330, 392, 294],
+    combo: [523,784,1046,1318,1568], card: [392,784], turn: [440,660,880], defeat: [330,294,196,147],
+    rematch: [392,523,784], ballot: [698,932],
     vote: [587, 880], urgent: [880], victory: [523, 659, 784, 1046, 1568],
   };
   try {
@@ -175,6 +182,10 @@ export function gameSound(kind) {
     const ctx = soundContext;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const ambient = kind === "lobby";
+    const settings = useHuntStore.getState().settings;
+    const mix = ctx.createGain();
+    mix.gain.value = settings.master * (ambient ? settings.musicLevel : settings.sfx) / 10000;
+    mix.connect(ctx.destination);
     if (!ambient) {
       const length = kind === "tap" ? .16 : .28;
       const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
@@ -191,7 +202,7 @@ export function gameSound(kind) {
       envelope.gain.setValueAtTime(.0001, ctx.currentTime);
       envelope.gain.exponentialRampToValueAtTime(.12, ctx.currentTime + .025);
       envelope.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + length);
-      blade.connect(filter).connect(envelope).connect(ctx.destination);
+      blade.connect(filter).connect(envelope).connect(mix);
       blade.start(); blade.stop(ctx.currentTime + length);
     }
     const duration = ambient ? 1.4 : kind === "tap" ? 0.06 : 0.18;
@@ -204,7 +215,7 @@ export function gameSound(kind) {
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(ambient ? 0.024 : 0.075, start + (ambient ? 0.25 : 0.008));
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(mix);
       osc.start(start); osc.stop(start + duration);
       if (ambient) {
         ambientNotes.add(osc);

@@ -1,3 +1,4 @@
+import portraits from "./hero-portraits.json";
 import { useActivities } from "./activity.js";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useBlocker, useNavigate, useParams } from "react-router-dom";
@@ -27,7 +28,7 @@ import { ConfirmDialog, MysteryArt, PageIntro } from "./components.jsx";
 import { CLUE_PROFILES, getSessionClues, clueCategory } from "./clue-profiles.js";
 import { HEROES } from "./content.js";
 import { DIFFICULTIES, normalizeAnswer, potentialPoints, summarize } from "./engine.js";
-import { playTone, useHuntStore } from "./store.js";
+import { gameSound, useHuntStore } from "./store.js";
 
 function DifficultyPicker({ disabled = false }) {
   const difficulty = useHuntStore((s) => s.settings.difficulty);
@@ -82,7 +83,7 @@ function ClueProfilePicker({ disabled = false }) {
   );
 }
 
-function StartButton({ className = "", label = "Mulai main" }) {
+function StartButton({ className = "", label = "Mulai main", daily = false }) {
   const navigate = useNavigate();
   const session = useHuntStore((s) => s.session);
   const start = useHuntStore((s) => s.start);
@@ -91,7 +92,7 @@ function StartButton({ className = "", label = "Mulai main" }) {
     <button
       className={`button primary ${className}`}
       onClick={() => {
-        if (!active) start();
+        if (!active) start(daily);
         navigate("/play/solo");
       }}
     >
@@ -172,45 +173,17 @@ export function HomePage() {
     <div className="home-page page-width">
       <div className="home-hero">
         <div className="hero-copy">
-          <div className="edition-badge">
-            <span /> FAN-MADE MLBB TRIVIA <span className="badge-divider">/</span> PREVIEW
-          </div>
+          <p className="eyebrow">✦ LAND OF DAWN</p>
           {name && <p className="welcome">Selamat berburu lagi, {name}.</p>}
-          <h1>
-            Kenali petunjuknya.
-            <br />
-            Temukan <span>heronya.</span>
-          </h1>
-          <p className="hero-description">
-            Seberapa dalam kamu mengenal Land of Dawn?
-            <br className="desktop-only" /> Uji instingmu, buka petunjuk, dan ungkap hero yang
-            tersembunyi.
-          </p>
+          <h1>Buka jejak.<br/><span>Temukan hero.</span></h1>
           <div className="hero-cta">
-            <Link className="button primary" to="/play/room">Main bareng</Link>
-            <Link className="button secondary" to="/play/audio">Tebak Suara</Link>
+            <Link className="button primary squad" to="/play/room">Main bareng <small>2–9 pemain</small><ArrowRight size={19}/></Link>
             <StartButton />
-            <a className="text-link" href="#cara-main">
-              Cara main <ArrowUpRight size={17} />
-            </a>
+            <Link className="button secondary" to="/play/audio"><Volume2 size={18}/>Tebak Suara</Link>
+            {(!session || session.phase === "completed") && <StartButton daily className="daily" label="Tantangan harian" />}
           </div>
-          <p className="guest-note">
-            <Shield size={14} /> Langsung main. Tanpa login, tanpa unduh.
-          </p>
-          <div className="hero-facts">
-            <span>
-              <strong>05</strong> hero per sesi
-            </span>
-            <i />
-            <span>
-              <strong>05</strong> petunjuk bertahap
-            </span>
-            <i />
-            <span>
-              <Clock3 size={17} />
-              <strong>3–5</strong> menit
-            </span>
-          </div>
+          <p className="guest-note">Solo Classic · 5 hero · 3–5 menit</p>
+          <a className="text-link" href="#cara-main">Cara main <ArrowUpRight size={17}/></a>
         </div>
         <MysteryArt />
       </div>
@@ -370,7 +343,9 @@ export function GamePage() {
     if (session.phase !== "guessing" || !normalizeAnswer(guess)) return;
     act({ type: "guess", answer: guess, revision: session.revision });
     const next = useHuntStore.getState().session;
-    playTone(next.feedback === "correct");
+    if (next.feedback === "correct") {
+      gameSound(next.rounds.at(-2)?.outcome === "correct" ? "combo" : "correct");
+    } else gameSound(next.hp === 0 ? "defeat" : "wrong");
     setGuess("");
   };
   return (
@@ -393,7 +368,7 @@ export function GamePage() {
           </strong>
         </div>
         <div className="lives" aria-label={`${session.hp} dari ${config.hp} HP`}>
-          <span className="hp-icons" aria-hidden="true">
+          <span key={session.hp} className="hp-icons" aria-hidden="true">
             {Array.from({ length: config.hp }, (_, index) => (
               <Heart key={index} size={17} className={index < session.hp ? "alive" : ""} />
             ))}
@@ -402,7 +377,7 @@ export function GamePage() {
         </div>
         <div className="hud-score">
           <span className="eyebrow">SKOR</span>
-          <strong>{score}</strong>
+          <strong key={score}>{score}</strong>
         </div>
       </div>
       <div
@@ -444,7 +419,11 @@ export function GamePage() {
               <h1 ref={revealTitle} tabIndex={-1}>
                 {hero.name}
               </h1>
+              <img className="solo-portrait" src={"/assets/party/splash/" + portraits[hero.name === "Hirara" ? "Hiara" : hero.name] + ".webp"} alt=""/>
               <span className="role-tag">{hero.role}</span>
+              <details><summary>Telusuri semua petunjuk</summary>
+                <ol>{clues.map(c => <li key={c.order}>{c.text}</li>)}</ol>
+              </details>
               <p className="reveal-fact">{hero.clues[4].text}</p>
               <div className="score-breakdown">
                 <span>{session.feedback === "correct" ? "Poin diperoleh" : "Hero dilewati"}</span>
@@ -655,6 +634,14 @@ export function ResultsPage() {
             : `${summary.correct} dari ${summary.total} hero berhasil kamu temukan. Siap mencoba lagi?`}
         </p>
       </div>
+      <button className="text-link" onClick={async e => {
+        const button = e.currentTarget;
+        const text = "Hero Hunt · " + (result.daily || config.label) + " · " + summary.correct + "/" + summary.total + " hero · " + summary.score + " poin";
+        try {
+          if (navigator.share) await navigator.share({ text });
+          else { await navigator.clipboard.writeText(text); button.textContent = "Hasil disalin"; }
+        } catch { button.textContent = text; }
+      }}>Bagikan hasil tanpa spoiler</button>
       <section className="result-score-card">
         <div>
           <span className="eyebrow">TOTAL SKOR</span>
@@ -762,7 +749,21 @@ export function StatsPage() {
   const history = useHuntStore((s) => s.history);
   const discoveredHeroes = new Set(history.flatMap(session => session.rounds.filter(round => round.outcome === "correct").map(round => round.heroId))).size;
   const totals = history.map(summarize);
+  const days = new Set(history.map(item => item.daily).filter(Boolean));
+  const date = offset => new Date(Date.now() - offset * 86400000).toISOString().slice(0,10);
+  const first = days.has(date(0)) ? 0 : 1;
+  let streak = 0;
+  while (days.has(date(first + streak))) streak++;
+  const collection = new Map();
+  for (const session of history) for (const round of session.rounds) {
+    const record = collection.get(round.heroId) || { id: round.heroId, wins: 0, attempts: 0 };
+    record.wins += Number(round.outcome === "correct");
+    record.attempts++;
+    collection.set(record.id, record);
+  }
+  const ranked = [...collection.values()].sort((a,b) => a.wins/a.attempts - b.wins/b.attempts || b.attempts - a.attempts);
   const correct = totals.reduce((sum, item) => sum + item.correct, 0);
+  const xp = 20 * (correct + activities.reduce((sum,x) => sum + x.correct,0));
   const wrong = totals.reduce((sum, item) => sum + item.wrong, 0);
   return (
     <div className="page-width stats-page">
@@ -787,7 +788,13 @@ export function StatsPage() {
         </div>
       </div>
       <section className="party-panel">
+        <h2>Level {1 + Math.floor(xp/500)} · {xp} XP</h2>
+        <p>{streak} hari beruntun · Tantangan harian berganti pukul 00.00 UTC</p>
+        {discoveredHeroes > 0 && <strong>✦ {discoveredHeroes >= 50 ? "Master Land of Dawn" : discoveredHeroes >= 10 ? "Pemburu andal" : "Penemu pertama"}</strong>}
         <h2>Koleksi hero tertebak</h2>
+        {!!ranked.length && <details><summary>Statistik hero · tersulit lebih dulu</summary>
+          {ranked.map(item => <p key={item.id}>{HEROES.find(h => h.id === item.id)?.name} · {item.wins}/{item.attempts} benar</p>)}
+        </details>}
         <p>{discoveredHeroes} dari {HEROES.length} hero ditemukan di Solo Classic.</p>
         <progress max={HEROES.length} value={discoveredHeroes} aria-label="Progres koleksi hero Solo" />
         <Link className="text-link" to="/play">Lanjutkan koleksi →</Link>
@@ -830,7 +837,7 @@ export function StatsPage() {
         </div>
       ) : (
         <div className="history-list">
-          {history.map((item) => {
+          {history.slice(0,30).map((item) => {
             const stats = summarize(item);
             return (
               <Link to={`/results/${item.id}`} className="history-row" key={item.id}>

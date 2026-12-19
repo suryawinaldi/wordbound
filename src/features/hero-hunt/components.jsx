@@ -44,6 +44,13 @@ export function SoundButton() {
     </button><details><summary aria-label="Pengaturan suara">♫</summary>
       <label><input type="checkbox" checked={settings.music} onChange={e => { update({ music: e.target.checked }); stopAmbience(); }} /> Musik</label>
       <label><input type="checkbox" checked={settings.effects} onChange={e => update({ effects: e.target.checked })} /> Efek</label>
+      {Object.entries({ master:"Utama", musicLevel:"Musik", sfx:"Efek", voice:"Suara hero" }).map(([key,label]) =>
+        <label key={key}>{label} · {settings[key]}%
+          <input type="range" value={settings[key]} onChange={e => {
+            update({ [key]: Number(e.target.value) });
+            if (key === "master" || key === "musicLevel") stopAmbience();
+          }}/>
+        </label>)}
     </details></div>
   );
 }

@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { act, create, tick, view } from "./party-game.js";
+import { act, create, heartbeat, tick, view } from "./party-game.js";
 
 const ttl = 21600;
 const memory = new Map();
@@ -64,18 +64,19 @@ export async function partyApi(req, res, local = false) {
     for (let attempt = 0; attempt < 12; attempt++) {
       const creating = body.action === "create";
       const code = creating ? String(randomInt(100000, 1000000)) : body.code;
-      if (!/^\d{6}$/.test(code)) throw new Error("Masukkan enam digit kode room.");
+      if (typeof code !== "string" || !/^\d{6}$/.test(code)) throw new Error("Masukkan enam digit kode room.");
       const key = "herohunt:party:v1:" + code;
       const raw = await db.get(key);
       if (creating && raw) continue;
       if (!creating && !raw) throw new Error("Room tidak ditemukan atau sudah kedaluwarsa.");
-      const room = creating ? create(code, body.name, secret) : JSON.parse(raw);
+      const room = creating ? create(code, body.name, secret, body.mode) : JSON.parse(raw);
       const expired = tick(room, Date.now());
       if (expired && !(await db.put(key, raw, JSON.stringify(room)))) continue;
       if (expired) continue;
       if (!creating && body.action !== "read") act(room, secret, body);
+      const dirty = heartbeat(room, secret, Date.now());
       const snapshot = body.action === "leave" ? { left: true } : view(room, secret);
-      if (body.action === "read" || await db.put(key, raw, JSON.stringify(room))) {
+      if ((body.action === "read" && !dirty) || await db.put(key, raw, JSON.stringify(room))) {
         res.end(JSON.stringify(snapshot));
         return;
       }

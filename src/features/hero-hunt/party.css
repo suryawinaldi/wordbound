@@ -21,3 +21,31 @@
 .party-panel input[type=checkbox] { width:auto; min-height:auto; }
 .setup-art[hidden] { display:none; }
 .setup-panel:has(.setup-art[hidden]) { grid-template-columns:1fr; }
+
+.party-panel { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; background:linear-gradient(140deg,#152945,#0b1524 74%); }
+.party-panel :is(input,select,form,label,button) { min-width:0; max-width:100%; }
+.party-panel button { touch-action:manipulation; }
+.party-panel button:disabled { opacity:.55; }
+.party-panel .sealed,.party-back {
+  position:relative; display:grid; place-content:center; justify-items:center; padding:4px; gap:.2rem;
+  width:100%; aspect-ratio:4/5; margin-bottom:.5rem; border:1px solid #ba9555;
+  color:#ffdb93; background:radial-gradient(ellipse,#224568,transparent 68%), repeating-linear-gradient(45deg,#112337 0 6px,#192d41 6px 7px);
+  box-shadow:inset 0 0 0 4px #101f31,inset 0 0 0 5px #876c42;
+  user-select:none; -webkit-touch-callout:none; -webkit-user-select:none; overflow:hidden;
+}
+.party-panel .sealed span { color:inherit; font:2rem Georgia; }
+.party-panel .sealed img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#07101b; pointer-events:none; margin:0; transition:none; animation:none; }
+.party-panel .vote-peek { width:min(100%,240px); aspect-ratio:1.65; justify-self:center; }
+.party-playing .party-cards { grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); }
+.party-panel .current,.party-turn { border-color:#ceaa62; box-shadow:0 0 22px #e9bc5117; }
+.party-turn .question { font-size:clamp(1.2rem,4vw,1.65rem); }
+.party-turn output { color:var(--gold); font-weight:700; }
+.party-page { padding-bottom:calc(7rem + env(safe-area-inset-bottom)); }
+.party-playing > .party-error { order:-2; }
+.party-panel input { scroll-margin-block:20vh; font-size:16px; }
+.party-panel summary { cursor:pointer; padding-block:.6rem; }
+@media(prefers-reduced-motion:no-preference) {
+  .party-turn,.party-turn output,.audio-round { animation:deal .28s ease-out; }
+  .party-panel button:not(.sealed):active { transform:scale(.97); }
+  @keyframes deal { from { opacity:.25; transform:translateY(8px) rotateX(10deg); } }
+}

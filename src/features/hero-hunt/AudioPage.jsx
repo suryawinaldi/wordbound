@@ -46,6 +46,8 @@ export default function AudioPage() {
   }, [sessionId, deck, index, score, attempts, result]);
   const audio = useRef(null);
   const meter = useAudioMeter(audio, playing);
+  const volume = useHuntStore(s => s.settings.master * s.settings.voice / 10000);
+  useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume, index]);
   const muted = useHuntStore(state => state.settings.muted);
   useEffect(() => { if (muted) audio.current?.pause(); }, [muted]);
   const done = index === deck.length;
@@ -100,6 +102,7 @@ export default function AudioPage() {
           onPlaying={() => { setHeard(true); setPlaying(true); setFailed(false); }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setFailed(true)} />
         {result === null ? <>
           <button onClick={listen}>{heard ? <RotateCcw size={17}/> : <Headphones size={17}/>} {muted ? 'Aktifkan dan putar suara' : heard ? 'Putar ulang' : 'Putar suara'}</button>
+          <details><summary>Bantuan role</summary>{ROSTER.find(item => item.name === hero)?.role || "Role belum tersedia"}</details>
           {failed && <p role="alert">Audio gagal dimuat. Coba putar lagi atau <button type="button" onClick={advance}>Lewati ronde</button>.</p>}
           {attempts > 0 && <p role="status">Tersisa {3 - attempts} kesempatan.</p>}
           <form onSubmit={submit}><label>Nama hero<input value={answer} autoComplete="off" onChange={e => setAnswer(e.target.value)} /></label>

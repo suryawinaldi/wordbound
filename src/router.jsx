@@ -1,7 +1,6 @@
+import "./features/hero-hunt/party.css";
 import { createBrowserRouter } from "react-router-dom";
-import PartyPage from "./features/hero-hunt/PartyPage.jsx";
-import AudioPage from "./features/hero-hunt/AudioPage.jsx";
-import HeroLibraryPage from "./features/hero-hunt/HeroLibraryPage.jsx";
+
 import { Shell } from "./features/hero-hunt/components.jsx";
 import {
   HomePage,
@@ -22,12 +21,12 @@ export const router = createBrowserRouter([
       { path: "/", element: <HomePage /> },
       { path: "/play", element: <PlaySetupPage /> },
       { path: "/play/solo", element: <GamePage /> },
-      { path: "/play/room", element: <PartyPage /> },
-      { path: "/play/audio", element: <AudioPage /> },
+      { path: "/play/room", lazy: async () => ({ Component: (await import("./features/hero-hunt/PartyPage.jsx")).default }) },
+      { path: "/play/audio", lazy: async () => ({ Component: (await import("./features/hero-hunt/AudioPage.jsx")).default }) },
       { path: "/results/:sessionId", element: <ResultsPage /> },
       { path: "/stats", element: <StatsPage /> },
       { path: "/profile", element: <ProfilePage /> },
-      { path: "/heroes", element: <HeroLibraryPage /> },
+      { path: "/heroes", lazy: async () => ({ Component: (await import("./features/hero-hunt/HeroLibraryPage.jsx")).default }) },
       { path: "*", element: <LegacyRedirect /> },
     ],
   },

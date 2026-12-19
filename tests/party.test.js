@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { act, choices, create, tick, view } from "../server/party-game.js";
+import { act, choices, create, heartbeat, tick, view } from "../server/party-game.js";
 
 test("sembilan kartu unik dan respons pribadi, tiga nyawa serta voting pemain selesai", () => {
   const r = create("123456", "P0", "k0");
@@ -87,4 +87,37 @@ test("default deck maps every hero to an existing illustration", async () => {
   act(room, "a", { action: "skins", value: "default" });
   act(room, "a", { action: "start" });
   for (const player of room.players) assert.equal(player.image, "/assets/party/splash/" + defaults[player.hero] + ".webp");
+});
+
+test("private cards hide references and identities through the last turn", () => {
+  for (const mode of [undefined, "open"]) {
+    const r = create("123456","Host","a",mode);
+    act(r,"b",{action:"join",name:"Guest"});
+    act(r,"a",{action:"start"});
+    act(r,"a",{action:"guess",value:r.players[0].hero,turn:r.turn});
+    assert.equal(view(r,"a").players[0].image, undefined);
+    const guest = view(r,"b");
+    assert.equal(guest.privateCards, mode !== "open");
+    assert.ok(guest.players[0].image);
+    assert.ok(guest.players.every(p => !p.hero && !p.skin && !p.token));
+    if (!mode) assert.ok(guest.players.every(p => !p.reference));
+    act(r,"b",{action:"guess",value:r.players[1].hero,turn:r.turn});
+    assert.ok(view(r,"b").players.every(p => p.hero && p.image));
+    act(r,"a",{action:"leave"});
+    assert.equal(view(r,"b").host,r.players[1].id);
+    act(r,"b",{action:"rematch"});
+    assert.equal(r.players.length,1);
+  }
+});
+
+test("lobby permissions, duplicate names and host disconnection", () => {
+  const room = create("123456","Host","a");
+  assert.throws(() => act(room,"b",{action:"join",name:" HOST "}));
+  act(room,"b",{action:"join",name:"Guest"});
+  const [a,b] = room.players;
+  assert.throws(() => act(room,"b",{action:"kick",value:a.id}));
+  heartbeat(room,"b",a.seen + 36000);
+  assert.equal(view(room,"b").host,b.id);
+  act(room,"b",{action:"kick",value:a.id});
+  assert.throws(() => view(room,"a"));
 });

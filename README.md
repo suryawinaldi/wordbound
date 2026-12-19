@@ -106,16 +106,20 @@ Run `npm run audit:audio` to check the catalog or `node scripts/audit-hero-audio
 
 Buka `/play/room` pada dua hingga sembilan browser, buat room, lalu bagikan kode enam digit. Saat mencoba di LAN, jalankan `npm run dev -- --host 0.0.0.0` dan gunakan alamat IP komputer yang sama di semua perangkat. Vite menyimpan room lokal dalam memori hingga server dimulai ulang. Refresh pada tab yang sama menyambung kembali.
 
+Mode **Main Satu Ruangan** aktif secara default. Tekan kartu teman atau tombol voting dan tahan maksimal empat detik. Keyboard mendukung Spasi dan Enter. Hanya satu gambar dapat tampil dan gambar dilepas dari DOM saat ditutup. Mode ini mencegah orang di samping melihat kartu secara tidak sengaja. Perangkat tetap menerima alamat gambar teman. Server menahan kartu milik pemain sendiri sampai permainan selesai. Mode **Main Jarak Jauh** langsung menampilkan kartu teman.
+
+Host dapat membagikan kode, tautan atau QR. Gunakan alamat yang dapat dijangkau perangkat teman. Server memperbarui tanda kehadiran sekitar setiap sepuluh detik saat tab aktif. Pemain dianggap offline setelah 25 detik dan host dapat berpindah setelah 35 detik.
+
 Untuk Vercel, hubungkan satu database Redis REST bersama dan pasang `UPSTASH_REDIS_REST_URL` serta `UPSTASH_REDIS_REST_TOKEN` (atau pasangan `KV_REST_API_URL` / `KV_REST_API_TOKEN`) pada environment deployment. Simpan token hanya di server. API menggunakan compare-and-set agar dua suara bersamaan tetap tercatat. Room kedaluwarsa setelah enam jam tanpa perubahan.
 
 Deck room menggunakan seluruh koleksi [Sparkies01/Splash pada revisi 3e8e842](https://github.com/Sparkies01/Splash/tree/3e8e842e09dc77e5fccc2665389001c935f7b87b). Ada 133 folder hero dan 1.061 entri gambar, termasuk tampilan dasar. Nama hero dan skin mengikuti folder serta nama file sumber. Misalnya, deck room menampilkan “Hiara” sesuai ejaan koleksi. Pemilihan acak dilakukan per hero, kemudian per entri milik hero tersebut. Untuk splash yang dipakai beberapa entri, pemain dapat membuka potret pembanding. Kartu WebP disajikan dari aplikasi, dengan ID berdasarkan blob Git sumber. Untuk membangun ulang dari checkout revisi tersebut, jalankan `python scripts/import-party-splash.py /path/ke/Splash` dengan Pillow terpasang. Koleksi dikelola komunitas. MLBB dan karakter-karakternya merupakan milik pemegang hak masing-masing.
 
-Pemain menjawab berdasarkan hero dasarnya. Voting selesai saat semua penjawab memilih atau setelah 30 detik. Saat seri atau mayoritas ragu, pemain bisa memperjelas satu kali. Tiga kesalahan membuka kartu, dan pemain tetap bisa ikut voting.
+Pemain menjawab berdasarkan hero dasarnya. Voting selesai saat semua penjawab memilih atau setelah 15 detik (cepat) atau 30 detik (santai). Saat seri atau mayoritas ragu, pemain bisa memperjelas satu kali. Setelah tiga kesalahan, pemain tetap bisa ikut voting. Identitas semua kartu terbuka saat permainan berakhir.
 
 
 ### Room and listening improvements
 
-Rooms offer fast (30/15/15 seconds) and relaxed (90/30/45 seconds) turns, in-room host rematches, explicit leaving, and removal after two unattended question turns. Room credentials persist on the same browser across tabs. Background tabs poll less frequently. Joining and creation are rate-limited together to 30 attempts per minute per address.
+Rooms offer fast (30/15/15 seconds) and relaxed (90/30/45 seconds) turns, in-room host rematches, explicit leaving, and removal after two unattended question turns. Room credentials persist on the same browser across tabs. Hidden tabs suspend polling until visible. Joining and creation are rate-limited together to 30 attempts per minute per address.
 
 Listening rounds allow three guesses, skipping, session recovery and local results. Solo history is retained beyond 50 sessions from this version onward. Previously discarded history cannot be recovered. Cross-device recovery, human calibration of clue difficulty, and full device audio quality checks still require further work.
 
@@ -127,3 +131,15 @@ Room hosts can choose all skins or a training deck with one consistent single-he
 The listening meter reads the playing clip through Web Audio and respects reduced motion. After at least ten different heroes have been played, Easy samples the easier half of the roster and Hard the harder half based on that browser's wrong guesses, clues used and skipped heroes. Normal retains the complete roster. This is personal adaptation; broad human difficulty calibration and nine physical phones on the production Redis service remain unverified.
 
 Default and mixed room decks use a 133-hero mapping checked against the “Asal” entries on MLBBDex on 21 November 2026. Five missing default images (Hanzo, Ixia, Kaja, Kalea, Lukas) were added from that source. Mixed chooses the default branch half the time and otherwise draws from the complete hero skin list. Room sounds announce completed voting, the final five seconds of an active turn, and match completion. Solo records are grouped by difficulty and clue profile.
+
+### Checks for the new flows
+
+Run against a fresh local Vite instance with no production Redis credentials. The default origin is port 5173. Set `HUNT_BASE_URL` to the local preview origin when testing a build.
+
+```sh
+python tests/party_e2e.py
+python tests/party_concurrent.py
+python tests/audio_daily_e2e.py
+```
+
+The daily deck uses the UTC date, Normal difficulty and mixed clues. Completion dates are deduplicated for streaks. The statistics page displays the latest 30 sessions while deriving records from the full local history.

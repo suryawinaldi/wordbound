@@ -922,7 +922,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Vale",
     "Mage",
-    "Ia memiliki hubungan dengan wilayah dan kekuatan angin.",
+    "Persahabatan masa kecilnya dengan pengendali api diuji konflik dua wilayah.",
     "Ia memakai serangan area untuk mengendalikan lawan.",
     "Pusaran dapat digunakan untuk mengangkat musuh.",
     "Ultimate-nya menciptakan badai yang meledak di suatu area.",
@@ -931,8 +931,8 @@ export const EXPANDED_ENTRIES = [
   [
     "Valentina",
     "Mage",
-    "Ia berasal dari keluarga bangsawan dengan masa lalu kelam.",
-    "Ia menyerang dengan sihir dan dapat bergerak melalui dash.",
+    "Ia kehilangan orang terkasih dalam konflik antara manusia dan elf.",
+    "Ia bisa melesat dua kali sambil melepaskan proyektil ke musuh di dekatnya.",
     "Bayangan yang dilepaskannya dapat menakuti lawan.",
     "Ia dapat mengambil kemampuan pamungkas hero musuh.",
     "I Am You memungkinkan sang Prophetess of the Night meniru ultimate target.",
@@ -940,7 +940,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Valir",
     "Mage",
-    "Ia menguasai elemen yang berkaitan dengan panas.",
+    "Sahabat masa kecilnya menguasai angin, elemen yang berbeda dari miliknya.",
     "Serangannya dapat meninggalkan efek terbakar pada lawan.",
     "Ia dapat mendorong musuh yang mendekat menggunakan gelombang.",
     "Ultimate-nya memperkuat kemampuan api serta membantu menghadapi gangguan.",
@@ -949,7 +949,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Vexana",
     "Mage",
-    "Kisahnya berkaitan dengan kerajaan yang dilanda kegelapan.",
+    "Ia tetap menjaga rakyatnya di tengah kutukan yang menyelimuti Necrokeep.",
     "Ia memakai sihir untuk mengendalikan kerumunan lawan.",
     "Salah satu proyektilnya dapat menimbulkan efek takut.",
     "Ia dapat memanggil penjaga besar untuk bertarung bersama.",
@@ -958,7 +958,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Wanwan",
     "Marksman",
-    "Ia berasal dari wilayah timur dan sangat lincah.",
+    "Ia mewarisi keahlian membuat senjata tersembunyi dari keluarganya.",
     "Ia dapat bergerak pendek setiap selesai menyerang.",
     "Ia mencari titik lemah di sekeliling target.",
     "Membuka syarat pasifnya memberi akses pada serangan udara beruntun.",
@@ -967,7 +967,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Xavier",
     "Mage",
-    "Ia adalah penyihir yang berkaitan dengan para pemburu terbuang.",
+    "Ia meninggalkan tugasnya sebagai anggota Arbiter of Light.",
     "Serangannya dapat menembus beberapa target dalam satu garis.",
     "Ia dapat menggabungkan proyektil dan bidang sihir menjadi area kendali.",
     "Ultimate-nya menembakkan sinar lurus melintasi peta.",
@@ -976,7 +976,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Yin",
     "Fighter / Assassin",
-    "Di dalam dirinya terdapat kekuatan lain yang berbahaya.",
+    "Ia tumbuh sebagai ahli bela diri sebelum harus berbagi tubuh dengan sosok lain.",
     "Ia kuat ketika dapat memisahkan musuh dari bantuan tim.",
     "Ia dapat membawa satu lawan ke tempat pertarungan terpisah.",
     "Dalam ruang itu, ia berubah menjadi sosok yang lebih brutal.",
@@ -985,7 +985,7 @@ export const EXPANDED_ENTRIES = [
   [
     "Yu Zhong",
     "Fighter",
-    "Ia berkaitan dengan perseteruan besar di wilayah timur.",
+    "Ia menentang cara Great Dragon menjaga perdamaian di Cadia Riverlands.",
     "Tanda yang terkumpul pada lawan mendukung pemulihan dan serangannya.",
     "Ia meninggalkan Sha Residue melalui kemampuannya.",
     "Ia dapat berubah menjadi makhluk terbang panjang untuk menembus formasi.",
@@ -1004,7 +1004,7 @@ export const EXPANDED_ENTRIES = [
     "Zhask",
     "Mage",
     "Ia adalah makhluk dari dunia lain dengan tujuan penaklukan.",
-    "Ia tidak hanya mengandalkan tubuh sendiri untuk menyerang.",
+    "Ia menguasai jalur dengan menempatkan sumber serangan kedua di dekat gelombang minion.",
     "Ia dapat menempatkan makhluk kecil yang menyerang seperti menara.",
     "Saat ultimate, ia menyatu dengan makhluk panggilannya yang membesar.",
     "Nightmaric Spawn adalah pion serangan sang King of Swarms.",
