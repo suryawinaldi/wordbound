@@ -133,15 +133,20 @@ test("Redis probe isolates data, expires quickly and checks stale updates", asyn
   process.env.KV_REST_API_URL = "https://redis.invalid";
   process.env.KV_REST_API_TOKEN = "test";
   const records = new Map();
+  let lag = true;
   const request = t.mock.method(globalThis, "fetch", async (_, opts) => {
     const [op, arg, , key, prev, value, ttl] = JSON.parse(opts.body);
-    if (op === "GET") return Response.json({result:records.get(arg)});
+    if (op === "GET") {
+      assert.equal(opts.headers["upstash-sync-token"], "test-version");
+      if (lag) { lag = false; return Response.json({result:null}); }
+      return Response.json({result:records.get(arg)});
+    }
     assert.equal(op, "EVAL");
     assert.match(key, /^herohunt:probe:/);
     assert.equal(ttl,60);
     if ((records.get(key) ?? "") !== prev) return Response.json({result:0});
     records.set(key,value);
-    return Response.json({result:1});
+    return Response.json({result:1}, {headers:{"upstash-sync-token":"test-version"}});
   });
   await verifyRedis();
   assert.deepEqual([...records.values()],["two"]);

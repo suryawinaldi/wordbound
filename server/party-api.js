@@ -8,8 +8,15 @@ function storage(local, lifetime = ttl) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) {
+    // Keep read-your-writes consistency within one request on geo-replicated Redis.
+    let syncToken;
     async function command(args) {
-      const res = await fetch(url, { signal: AbortSignal.timeout(6000), method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+      const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
+      if (syncToken) headers["upstash-sync-token"] = syncToken;
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(6000), method: "POST", headers, body: JSON.stringify(args),
+      });
+      syncToken = res.headers.get("upstash-sync-token") || syncToken;
       if (!res.ok) throw new Error("Penyimpanan room sedang bermasalah.");
       const data = await res.json();
       if (data.error) throw new Error("Penyimpanan room sedang bermasalah.");
@@ -37,11 +44,20 @@ function storage(local, lifetime = ttl) {
 export async function verifyRedis() {
   const db = storage(false, 60);
   const key = "herohunt:probe:" + randomUUID();
+  async function visible(expected) {
+    for (const delay of [0, 150, 500, 1500]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      const value = await db.get(key);
+      if (value === expected) return true;
+      if (value !== null && value !== "one") return false;
+    }
+    return false;
+  }
   if (await db.put(key, null, "one") !== 1 ||
-      await db.get(key) !== "one" ||
+      !(await visible("one")) ||
       await db.put(key, "stale", "unexpected") !== 0 ||
       await db.put(key, "one", "two") !== 1 ||
-      await db.get(key) !== "two") {
+      !(await visible("two"))) {
     throw new Error("Redis read/write or conflict check failed.");
   }
 }
